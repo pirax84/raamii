@@ -31,7 +31,7 @@
     book: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>'
   };
-  var Pg = R.Progress, unlocked = false, meldView = null, zoomAt = {}, zoomAnim = false, tmr = { deadline: 0, total: 0, last: 0, pid: -1, warned: false }, vote = null, accDraft = { email: '', pw: '', pseudo: '' }, C2 = R.Cloud, drag = null, dragId = null, lastDragEnd = 0, doFlip = false, helpOpen = false, scoresOpen = false, sortMode = 0, lay = null, relayT = null, installEvt = null, rulesView = null, newId = null, helpCache = { k: '', v: [] }, drawnT = null, chatMsgs = [], chatOpen = false, chatUnread = false;
+  var Pg = R.Progress, unlocked = false, meldView = null, zoomAt = {}, zoomAnim = false, tmr = { deadline: 0, total: 0, last: 0, pid: -1, warned: false }, vote = null, accDraft = { email: '', pw: '', pseudo: '' }, C2 = R.Cloud, drag = null, dragId = null, lastDragEnd = 0, doFlip = false, helpOpen = false, scoresOpen = false, sortMode = 0, lay = null, relayT = null, installEvt = null, rulesView = null, newId = null, hintC = {}, hintM = {}, helpCache = { k: '', v: [] }, drawnT = null, chatMsgs = [], chatOpen = false, chatUnread = false;
   var game = null, mode = 'solo', view = 0, sel = [], covered = false, aiTimer = null, toastT = null, dealing = false, screen = 'menu', hasHumans = 1;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -180,9 +180,24 @@
       (remote ? '<div class="vt live"><video autoplay playsinline data-remote="' + p.id + '"></video></div>' : '') + '</div>';
   }
   function meldRow(m) {
-    return '<div class="mrow' + (m.prov ? ' prov' : '') + '" data-meld="' + m.id + '">' + m.cards.map(function (c) { return R.CardView.html(c); }).join('') + '</div>';
+    var h = hintM[m.id];
+    return '<div class="mrow' + (m.prov ? ' prov' : '') + (h ? ' hintm' : '') + '" data-meld="' + m.id + '">' + m.cards.map(function (c) { return R.CardView.html(c); }).join('') + (h ? '<i class="hb" aria-hidden="true">' + h + '</i>' : '') + '</div>';
   }
-  var HL = ['#00E5FF', '#FF3DCB', '#8B6BFF', '#FF8A3D', '#3DFFB5'];
+  // 5 néons bien différents pour distinguer les combinaisons (le jaune est réservé à la carte piochée)
+  var HL = ['#00E5FF', '#FF1F4B', '#B44CFF', '#FF8C1A', '#2BFF88'];
+  // Indice de pose : seulement pour le joueur qui joue, quand il a le droit de compléter une combinaison
+  function attachHints(me, my) {
+    hintC = {}; hintM = {};
+    if (!my || covered || game.phase !== 'play' || !me.opened || !me.human || S.get('help') === false) return;
+    var n = 0;
+    game.melds.forEach(function (m) {
+      if (m.prov) return;
+      var fit = me.hand.filter(function (c) { return !c.joker && R.tryAttach(m, c); });
+      if (!fit.length) return;
+      n++; hintM[m.id] = n;
+      fit.forEach(function (c) { (hintC[c.id] = hintC[c.id] || []).push(n); });
+    });
+  }
   function combos(hand) {
     var k = hand.map(function (c) { return c.id; }).sort().join(',');
     if (helpCache.k === k) return helpCache.v;
@@ -203,6 +218,7 @@
     if (!game) return;
     if (drag && drag.on && !drag.allowRender) { drag.pending = true; return; }
     var me = game.P[view], ms = M.state(), my = game.turn === view && !game.over;
+    attachHints(me, my);
     var others = game.P.filter(function (p) { return p.id !== view; });
     others = others.slice().sort(function (a, b) { return ((a.id - view + 6) % 6) - ((b.id - view + 6) % 6); });
     var ANG = { 1: [270], 2: [215, 325], 3: [180, 270, 360], 4: [180, 240, 300, 360], 5: [180, 226, 270, 314, 360] }[others.length] || [];
@@ -228,8 +244,10 @@
     var n = me.hand.length, mid = (n - 1) / 2, stepDeg = Math.min(3.4, 46 / Math.max(n, 1)), k = mid > 0 ? 22 / (mid * mid) : 0;
     var hand = covered ? me.hand.map(function () { return R.CardView.back(); }).join('') : me.hand.map(function (c, i) {
       var off = i - mid, st = '--rot:' + (off * stepDeg).toFixed(2) + 'deg;--ty:' + (off * off * k - 22).toFixed(1) + 'px;animation-delay:' + (i * 40) + 'ms' + (hlOf[c.id] ? ';--hl:' + hlOf[c.id] : '');
-      var cls = (dealing ? 'deal ' : '') + (hlOf[c.id] ? 'cmb ' : '') + (c.id === newId ? 'newc ' : '') + (c.id === dragId ? 'dragsrc' : '');
-      return R.CardView.html(c, { sel: sel.indexOf(c.id) >= 0, cls: cls.trim(), style: st });
+      var cls = (dealing ? 'deal ' : '') + (hlOf[c.id] ? 'cmb ' : '') + (c.id === newId ? 'newc ' : '') + (hintC[c.id] ? 'hintc ' : '') + (c.id === dragId ? 'dragsrc' : '');
+      var hc = R.CardView.html(c, { sel: sel.indexOf(c.id) >= 0, cls: cls.trim(), style: st });
+      if (hintC[c.id] && c.id !== newId) hc = hc.replace(/<\/div>$/, '<i class="hb" aria-hidden="true">' + hintC[c.id].slice(0, 2).join('·') + '</i></div>');
+      return hc;
     }).join('');
     var loupe = '';
     if (false) { var lc = me.hand.filter(function (c) { return c.id === sel[0]; })[0]; if (lc) loupe = '<div class="loupe">' + R.CardView.html(lc) + '</div>'; }
@@ -369,7 +387,7 @@
       if (!drag || e.pointerId !== drag.pid) return;
       if (!drag.on) {
         if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) < 9) return;
-        drag.on = true; dragId = drag.id; var card = cardOf(drag.id); if (!card) { drag = null; dragId = null; return; }
+        drag.on = true; dragId = drag.id; if (drag.id === newId) newId = null; var card = cardOf(drag.id); if (!card) { drag = null; dragId = null; return; }
         ghost = doc.createElement('div'); ghost.id = 'dragghost'; ghost.innerHTML = R.CardView.html(card); ghost.style.setProperty('--gw', drag.w + 'px'); ghost._w = drag.w; ghost._h = drag.h;
         doc.body.appendChild(ghost); sel = sel.filter(function (x) { return x !== drag.id; }); A.sfx('select');
         drag.allowRender = true; renderTable(); drag.allowRender = false;
@@ -416,7 +434,7 @@
   function humanTurn() { return humanTurn_(); }
   function tapCard(id) {
     if (!humanTurn()) return; var i = sel.indexOf(id);
-    if (i >= 0) sel.splice(i, 1); else sel.push(id); newId = null; A.sfx('select'); render();
+    if (i >= 0) sel.splice(i, 1); else sel.push(id); if (id === newId) newId = null; A.sfx('select'); render();
   }
   function arrangeHand(sorted) {
     var p = game.P[view], hand = p.hand.slice(), out = [];
@@ -450,7 +468,7 @@
       case 'n': readNames(); setup.n = +el.dataset.v; renderSetup(); break;
       case 'start': start(); break;
       case 'again': $('#mround').classList.remove('on'); start(); break;
-      case 'next': $('#mround').classList.remove('on'); sel = []; game.nextRound(); render(); scheduleAI(); return;
+      case 'next': $('#mround').classList.remove('on'); sel = []; newId = null; game.nextRound(); render(); scheduleAI(); return;
       case 'uncover': startTimer(); covered = false; $('#cover').classList.remove('on'); break;
       case 'pause': $('#mpause').classList.add('on'); renderPause(); break;
       case 'resume': $('#mpause').classList.remove('on'); break;

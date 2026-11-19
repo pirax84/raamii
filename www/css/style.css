@@ -571,3 +571,31 @@ h1,h2,.btn,.hname,.hsolo,.logo{font-family:Fredoka,Inter,sans-serif!important;le
 .mze{margin:4px 0;color:var(--mu);text-align:center}
 .mzt{color:var(--mu);font-size:11.5px;text-align:center;opacity:.85}
 @media (prefers-reduced-motion:reduce){.mzz.anim,.mzz-bg{animation:none}}
+/* ===== Néons des cartes (v1.5.0) ===== */
+/* Carte piochée : jaune néon qui clignote jusqu'à ce qu'on la touche ou la déplace */
+#hand .card.newc,#hand .card.newc.cmb{box-shadow:0 0 0 3px #F6FF2E,0 0 18px 4px #F6FF2ECC,0 0 36px 6px #F6FF2E55,var(--cardsh)!important;animation:neonY 1s ease-in-out infinite!important;z-index:5}
+@keyframes neonY{50%{box-shadow:0 0 0 3px #F6FF2E,0 0 4px 0 #F6FF2E66,var(--cardsh)}}
+#hand .card.newc::after{content:"";position:absolute;inset:0;border-radius:inherit;background:#F6FF2E;opacity:.14;pointer-events:none;animation:neonYf 1s ease-in-out infinite}
+@keyframes neonYf{50%{opacity:0}}
+#drawn .card{box-shadow:0 0 0 3px #F6FF2E,0 0 30px 6px #F6FF2EAA,0 18px 34px rgba(0,0,0,.5)!important;animation:neonY 1s ease-in-out infinite}
+#drawn>b{border-color:#F6FF2E!important}
+/* Combinaisons : vrai néon, double halo dans la couleur de la combinaison */
+#hand .card.cmb{box-shadow:0 0 0 3px var(--hl),0 0 10px 2px var(--hl),0 0 26px 4px color-mix(in srgb,var(--hl) 55%,transparent),var(--cardsh);animation:neonC 2s ease-in-out infinite}
+@keyframes neonC{50%{box-shadow:0 0 0 3px var(--hl),0 0 5px 1px var(--hl),0 0 12px 2px color-mix(in srgb,var(--hl) 35%,transparent),var(--cardsh)}}
+#hand .card.cmb::before{background:var(--hl);box-shadow:0 0 6px var(--hl),0 0 12px var(--hl)}
+/* Indice de pose : la carte jouable et la combinaison cible clignotent en blanc néon, avec le même numéro */
+#hand .card.hintc{outline:3px dashed #FFFFFF;outline-offset:3px;animation:hintB .9s steps(2,jump-none) infinite}
+#hand .card.hintc.cmb{animation:hintB .9s steps(2,jump-none) infinite,neonC 2s ease-in-out infinite}
+@keyframes hintB{50%{outline-color:transparent}}
+.hb{position:absolute;left:50%;top:-11px;transform:translateX(-50%);min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#FFFFFF;color:#14214A;font:700 12px/20px Fredoka,Inter,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 10px 2px #FFFFFFAA;z-index:6;pointer-events:none;animation:hbP .9s ease-in-out infinite}
+@keyframes hbP{50%{box-shadow:0 0 2px 0 #FFFFFF55;transform:translateX(-50%) scale(.9)}}
+.mrow{position:relative}
+.mrow.hintm{border-radius:8px;outline:2.5px dashed #FFFFFF;outline-offset:2px;box-shadow:0 0 14px 3px #FFFFFF88;animation:hintB .9s steps(2,jump-none) infinite}
+.mz .mrow.hintm .hb{top:-13px;min-width:17px;height:17px;line-height:17px;font-size:10.5px}
+.mz:has(.hintm){opacity:1!important;z-index:6}
+:root[data-theme="light"] .mrow.hintm,:root[data-theme="light"] #hand .card.hintc{outline-color:#1B1450}
+:root[data-theme="light"] .hb{background:#1B1450;color:#fff;box-shadow:0 0 10px 2px #6F57E688}
+@media (prefers-reduced-motion:reduce){#hand .card.newc,#hand .card.cmb,#hand .card.hintc,.mrow.hintm,.hb,#drawn .card{animation:none!important}}
+#hand .card .hb{left:7%;top:40%;transform:none;min-width:calc(var(--cw)*.26);height:calc(var(--cw)*.26);line-height:calc(var(--cw)*.26);font-size:calc(var(--cw)*.16);border-radius:999px;padding:0 4px}
+@keyframes hbP2{50%{box-shadow:0 0 2px 0 #FFFFFF55;opacity:.75}}
+#hand .card .hb{animation:hbP2 .9s ease-in-out infinite}

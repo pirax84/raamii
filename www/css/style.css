@@ -599,3 +599,68 @@ h1,h2,.btn,.hname,.hsolo,.logo{font-family:Fredoka,Inter,sans-serif!important;le
 #hand .card .hb{left:7%;top:40%;transform:none;min-width:calc(var(--cw)*.26);height:calc(var(--cw)*.26);line-height:calc(var(--cw)*.26);font-size:calc(var(--cw)*.16);border-radius:999px;padding:0 4px}
 @keyframes hbP2{50%{box-shadow:0 0 2px 0 #FFFFFF55;opacity:.75}}
 #hand .card .hb{animation:hbP2 .9s ease-in-out infinite}
+
+/* ===== v1.6.0 — vraies cartes (symboles 2 à 10, As décoré) ===== */
+.card .pips{position:absolute;inset:17% 26% 15%}
+.card .pips i{position:absolute;width:calc(var(--cw)*.17);height:calc(var(--cw)*.17);transform:translate(-50%,-50%);display:block}
+.card .pips i .su{width:100%;height:100%;fill:var(--c);display:block}
+.card .mid.ace .su{width:calc(var(--cw)*.46);height:calc(var(--cw)*.46);position:relative}
+.card .mid.ace .orn{position:absolute;left:50%;top:50%;width:calc(var(--cw)*.66);height:calc(var(--cw)*.66);transform:translate(-50%,-50%);border-radius:50%;border:1.5px solid var(--c);opacity:.25;box-shadow:inset 0 0 0 3px transparent,inset 0 0 0 4px color-mix(in srgb,var(--c) 30%,transparent)}
+/* ===== v1.6.0 — tapis de casino partout, écran titre, logo 4 cartes, piles espacées, compteur de points ===== */
+:root:root:root[data-felt="vert"]{--feltc:#0F5A3A}
+:root:root:root[data-felt="bordeaux"]{--feltc:#5E1526}
+:root:root:root[data-felt="nuit"]{--feltc:#17306E}
+:root{--fgrad:radial-gradient(ellipse at 50% 34%,color-mix(in srgb,var(--feltc) 82%,#fff 10%) 0%,var(--feltc) 45%,color-mix(in srgb,var(--feltc) 45%,#000) 100%)}
+html,body{background:color-mix(in srgb,var(--feltc) 40%,#000)}
+.screen,#table{background:repeating-radial-gradient(circle at 30% 20%,rgba(255,255,255,.018) 0 1px,transparent 1px 3px),var(--fgrad)}
+:root:root{--cd:rgba(0,0,0,.3);--ln:rgba(255,255,255,.15);--bg2:color-mix(in srgb,var(--feltc) 35%,#05070C)}
+.home,:root[data-theme="light"] .home{background:transparent}
+.lgimg{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 12px rgba(0,0,0,.4))}
+.hlogo{display:block;width:clamp(40px,11vh,64px);height:clamp(40px,11vh,64px)}
+.logo .lm{display:inline-block;width:1.6em;height:1.6em;vertical-align:middle}
+/* écran titre */
+#title{align-items:center;justify-content:center;padding:0;overflow:hidden}
+.ttl{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2.4vh,20px);text-align:center;width:100%;padding:24px}
+.tglow{position:absolute;left:50%;top:34%;width:120vmin;height:120vmin;transform:translate(-50%,-50%);background:radial-gradient(circle,rgba(255,255,255,.09),transparent 60%);pointer-events:none}
+.tlogo{width:clamp(180px,min(66vw,42vh),360px);height:auto;filter:drop-shadow(0 14px 26px rgba(0,0,0,.5));animation:tIn .9s cubic-bezier(.2,.8,.2,1.1) both}
+@keyframes tIn{from{transform:translateY(24px) scale(.9);opacity:0}}
+.tname{margin:0;font:700 clamp(46px,min(15vw,11vh),96px)/1 Fredoka,Inter,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.35),0 0 28px rgba(255,255,255,.25)}
+.ttag{margin:-4px 0 0;color:rgba(255,255,255,.75);font-size:clamp(14px,2.4vh,18px)}
+.tgo{font-size:clamp(18px,3vh,22px);padding:clamp(12px,2vh,16px) clamp(34px,10vw,60px);border-radius:999px;margin-top:6px}
+.tfelt{display:flex;flex-direction:column;align-items:center;gap:8px;color:rgba(255,255,255,.75)}
+.tdots{display:flex;gap:14px}
+.tdot{width:34px;height:34px;border-radius:50%;padding:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--c) 70%,#fff),var(--c) 60%);border:2px solid rgba(255,255,255,.35)}
+.tdot.on{border-color:#fff;box-shadow:0 0 0 3px var(--acc)}
+#title .vers{color:rgba(255,255,255,.45);font-size:12px;margin:0}
+@media (prefers-reduced-motion:reduce){.tlogo{animation:none}}
+/* piles : pioche + carte dessous à moitié visible, puis défausse, avec un écart régulier */
+#table .ctr,:root[data-lay] #table .ctr{left:50%!important;top:47%!important;transform:translate(-50%,-50%)!important}
+#table .piles.pz{display:flex;align-items:flex-start;gap:calc(var(--pw)*.9)!important;margin:0}
+.pzc{display:flex;flex-direction:column;align-items:center;gap:5px}
+.pzl{font-size:11px;font-weight:600;letter-spacing:.03em;color:rgba(255,255,255,.8);text-shadow:0 1px 2px rgba(0,0,0,.6);text-transform:uppercase}
+.pzst{position:relative;width:calc(var(--pw) + 8px);height:calc(var(--pw)*1.4 + 6px)}
+.pzc.hasr .pzst{width:calc(var(--pw)*1.62 + 8px)}
+.pzc.hasr .pzl{transform:translateX(calc(var(--pw)*.31))}
+.pzst .card{--cw:var(--pw)}
+.pzst .pile{position:absolute;top:0;padding:0}
+.pzst .pile.stk{right:0;z-index:2}
+.pzst .pile.stk .stack{position:relative;width:calc(var(--pw) + 6px);height:calc(var(--pw)*1.4 + 4px)}
+.pzst .pile.stk .stack .card{position:absolute}.pzst .pile.stk .stack .card:nth-child(1){left:3px;top:3px;transform:rotate(3deg)}.pzst .pile.stk .stack .card:nth-child(2){left:0;top:0}
+.pzst .pile.stk .card{box-shadow:0 0 0 1.5px rgba(255,255,255,.5),6px 4px 12px rgba(0,0,0,.45)}
+.pzst .pile.rsv{left:0;top:6px;z-index:1}
+.pzst .pile.rsv .card{transform:rotate(-8deg);box-shadow:0 0 0 2px var(--turq),0 6px 14px rgba(0,0,0,.45)}
+.pztag{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-size:9.5px;font-weight:700;padding:1px 6px;border-radius:8px;background:var(--turq);color:#04131F;z-index:3}
+.pzn{position:absolute;right:-8px;bottom:-8px;z-index:3;min-width:24px;height:22px;padding:0 6px;border-radius:11px;background:#0B1020;border:1.5px solid rgba(255,255,255,.4);color:#fff;font-size:11.5px;font-weight:700;display:grid;place-items:center}
+#table .pz .pile.dsc .card{--cw:var(--pw)!important;box-shadow:0 0 0 2.5px var(--acc),0 8px 18px rgba(0,0,0,.5)}
+.pz .card.empty{--cw:var(--pw);border:2px dashed rgba(255,255,255,.35);background:transparent;box-shadow:none}
+/* compteur de points rond, en bas à droite près de la main */
+.mypts{display:flex;align-items:center;gap:7px;padding:3px 10px 3px 3px;border-radius:999px;background:rgba(0,0,0,.45);border:1px solid rgba(255,255,255,.16);color:rgba(255,255,255,.8);font-size:11px;line-height:1.15;flex:none;margin-left:6px;backdrop-filter:blur(3px)}
+.ring2{--p:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc) calc(var(--p)*1%),rgba(255,255,255,.14) 0);font-style:normal;flex:none}
+.ring2 b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:#0B1020;color:#fff;font-size:12.5px;font-variant-numeric:tabular-nums}
+.mypts span{display:flex;flex-direction:column}.mypts small{font-size:10.5px}.mypts small.y{color:var(--ok,#2EE6A6)}.mypts small.n{color:#F3A3B3}
+.mypts em{font-style:normal;font-weight:800;color:var(--ok,#2EE6A6);font-size:11px}
+.mypts.ok{border-color:color-mix(in srgb,var(--ok,#2EE6A6) 60%,transparent);box-shadow:0 0 12px color-mix(in srgb,var(--ok,#2EE6A6) 35%,transparent)}
+.mypts.ok .ring2{background:conic-gradient(var(--ok,#2EE6A6) 100%,transparent 0)}.mypts.ok .ring2 b{color:var(--ok,#2EE6A6)}
+.mypts.op .ring2{background:conic-gradient(rgba(255,255,255,.35) 100%,transparent 0)}
+.card .mid.ace .su{filter:none}
+#table .pzst .card{--cw:var(--pw)!important}

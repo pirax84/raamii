@@ -3,7 +3,7 @@
   "appName": "Raamii",
   "webDir": "www",
   "android": {
-    "backgroundColor": "#050B1F",
+    "backgroundColor": "#0A3A26",
     "allowMixedContent": false
   },
   "server": { "androidScheme": "https" }

@@ -13,8 +13,8 @@
     "minimal-ui"
   ],
   "orientation": "any",
-  "background_color": "#050B1F",
-  "theme_color": "#050B1F",
+  "background_color": "#0A3A26",
+  "theme_color": "#0A3A26",
   "categories": [
     "games",
     "entertainment"
@@ -37,12 +37,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "assets/icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any"
     }
   ],
   "screenshots": [

@@ -1,6 +1,6 @@
 {
   "name": "raamii",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "description": "Raamii : le jeu de Rami (cartes) — application Android (Capacitor) + Supabase",
   "scripts": {
@@ -12,6 +12,7 @@
   "dependencies": {
     "@capacitor/android": "^7.0.0",
     "@capacitor/core": "^7.0.0",
+    "@capacitor/screen-orientation": "^7.0.4",
     "@supabase/supabase-js": "^2.45.0"
   },
   "devDependencies": {

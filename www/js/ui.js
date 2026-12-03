@@ -9,7 +9,7 @@
   var ICON = {
     mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>',
     micoff: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M3 3l18 18"/></svg>',
-    ace: '<svg viewBox="0 0 64 64"><g transform="rotate(-16 32 58)"><rect x="19" y="12" width="26" height="37" rx="4.5" fill="#FFFFFF" stroke="#14214A" stroke-width="1.6"/><text x="22" y="21.5" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="8" fill="#D9467F">7</text></g><g transform="rotate(16 32 58)"><rect x="19" y="12" width="26" height="37" rx="4.5" fill="#FFFFFF" stroke="#14214A" stroke-width="1.6"/><text x="22" y="21.5" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="8" fill="#D9467F">9</text></g><g><rect x="19" y="10" width="26" height="37" rx="4.5" fill="#FFFFFF" stroke="#14214A" stroke-width="1.6"/><text x="22" y="19.5" font-family="Fredoka,Arial,sans-serif" font-weight="700" font-size="8" fill="#D9467F">8</text><path d="M32 40c-6-4.6-8.6-7.6-8.6-10.6a4.3 4.3 0 018.6-1 4.3 4.3 0 018.6 1c0 3-2.6 6-8.6 10.6z" fill="#D9467F"/></g></svg>',
+    ace: '<img class="lgimg" src="assets/logo.png" alt="" draggable="false">',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
     bag: '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1 12H6z"/><path d="M9 8a3 3 0 016 0"/></svg>',
     cam: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="M16 11l5-3v8l-5-3"/></svg>',
@@ -40,17 +40,19 @@
     if (name === 'table') { if (A.current() === 'home') A.stop(); return; }
     if (S.get('homeMusic') !== false) { if (A.current() !== 'home') { A.config({ music: true }); A.play('home'); } } else if (A.current() === 'home') A.stop();
   }
-  function show(name) { screen = name; musicFor(name); doc.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === name); }); }
+  function show(name) { screen = name; musicFor(name); doc.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('on', s.id === name); }); nativeOrient(); if (lay !== null) applyLayout(false); }
+  // Sur téléphone : les menus restent debout, la partie se joue couchée
+  function nativeOrient() { if (!isNative()) return; var P = G.Capacitor.Plugins && G.Capacitor.Plugins.ScreenOrientation, o = screen === 'table' ? 'landscape' : 'portrait'; try { if (P && P.lock) P.lock({ orientation: o }).catch(function () {}); else if (screen_orientation()) G.screen.orientation.lock(o).catch(function () {}); } catch (e) {} }
   function applyTheme() {
-    var v = S.get('theme'), th = v === 'auto' ? (G.matchMedia && G.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark') : v;
-    doc.documentElement.dataset.theme = th; doc.documentElement.dataset.style = S.get('style') || 'joker'; doc.documentElement.dataset.back = S.get('back') || 'nuit'; doc.documentElement.dataset.felt = S.get('felt') || 'auto'; doc.documentElement.dataset.faces = S.get('faces') || 'light';
+    var th = 'dark', fv = S.get('felt'); if (!fv || fv === 'auto' || !Sh.ownsFelt(fv)) { fv = 'vert'; S.set('felt', fv); }
+    doc.documentElement.dataset.theme = th; doc.documentElement.dataset.style = S.get('style') || 'joker'; doc.documentElement.dataset.back = S.get('back') || 'nuit'; doc.documentElement.dataset.felt = fv; doc.documentElement.dataset.faces = S.get('faces') || 'light';
     R.lang = S.get('lang') === 'auto' || !S.get('lang') ? R.detectLang() : S.get('lang'); doc.documentElement.lang = R.lang; doc.title = t('appName');
-    var m = doc.querySelector('meta[name=theme-color]'); if (m) m.content = th === 'light' ? '#FFFFFF' : '#050B1F';
+    var m = doc.querySelector('meta[name=theme-color]'); if (m) m.content = getComputedStyle(doc.documentElement).getPropertyValue('--feltc').trim() || '#0F5A3A';
   }
   function applyOrientation() {
     lockOrient(); applyLayout(true);
   }
-  function wantLay() { if (isNative()) return 'land'; var o = S.get('orient'); if (o === 'portrait') return 'port'; if (o === 'landscape') return 'land'; return G.matchMedia && G.matchMedia('(orientation: landscape)').matches ? 'land' : 'port'; }
+  function wantLay() { if (isNative()) return screen === 'table' ? 'land' : 'port'; var o = S.get('orient'); if (o === 'portrait') return 'port'; if (o === 'landscape') return 'land'; return G.matchMedia && G.matchMedia('(orientation: landscape)').matches ? 'land' : 'port'; }
   function applyLayout(animate) {
     var l = wantLay(); if (l === lay) return; var first = lay === null; lay = l; doc.documentElement.dataset.lay = l; helpCache.k = '';
     if (!first && animate && game && screen === 'table') { var tb = $('#table'); tb.classList.remove('relay'); void tb.offsetWidth; tb.classList.add('relay'); clearTimeout(relayT); relayT = setTimeout(function () { tb.classList.remove('relay'); }, 700); }
@@ -66,7 +68,7 @@
     try { var r = f.call(el, { navigationUI: 'hide' }); return (r && r.then ? r : Promise.resolve()).then(function () { lockOrient(); return true; }).catch(function () { return false; }); } catch (e) { return Promise.resolve(false); }
   }
   function exitFs() { try { (doc.exitFullscreen || doc.webkitExitFullscreen).call(doc); } catch (e) {} }
-  function lockOrient() { var o = S.get('orient'); try { if (!screen_orientation()) return; if (o === 'auto') G.screen.orientation.unlock(); else G.screen.orientation.lock(o === 'portrait' ? 'portrait' : 'landscape').catch(function () {}); } catch (e) {} }
+  function lockOrient() { if (isNative()) { nativeOrient(); return; } var o = S.get('orient'); try { if (!screen_orientation()) return; if (o === 'auto') G.screen.orientation.unlock(); else G.screen.orientation.lock(o === 'portrait' ? 'portrait' : 'landscape').catch(function () {}); } catch (e) {} }
   function screen_orientation() { return G.screen && G.screen.orientation && G.screen.orientation.lock; }
   function audioCfg() { A.config({ music: S.get('music'), sfx: S.get('sfx'), volume: S.get('volume'), sfxVol: S.get('sfxVol') != null ? S.get('sfxVol') : 0.8 }); }
   function toast(msg, bad) { var el = $('#toast'); el.textContent = msg; el.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { el.style.display = 'none'; }, 2600); if (bad) A.sfx('error'); }
@@ -74,10 +76,15 @@
   // ---------- Menu ----------
   function logo() { return '<div class="logo"><span class="lm">' + ICON.ace + '</span>' + t('appName').toUpperCase() + '</div>'; }
   function mbtn(act, c, ic, title, sub) { return '<button class="mbtn" data-act="' + act + '"><span class="ic" style="background:' + c + '">' + ICON[ic] + '</span><span><b>' + title + '</b><small>' + sub + '</small></span></button>'; }
+  function renderTitle() {
+    var cur = S.get('felt'), dots = FELTS.slice(0, 3).map(function (f) { return '<button class="tdot' + (cur === f[0] ? ' on' : '') + '" data-act="titleFelt" data-v="' + f[0] + '" style="--c:' + f[1] + '" aria-label="' + esc(t('f_' + f[0])) + '" aria-pressed="' + (cur === f[0]) + '"></button>'; }).join('');
+    $('#title').innerHTML = '<div class="ttl"><div class="tglow" aria-hidden="true"></div><img class="tlogo" src="assets/logo.png" alt="" draggable="false"><h1 class="tname">' + t('appName').toUpperCase() + '</h1><p class="ttag">' + t('tagline') + '</p>' +
+      '<button class="btn tgo" data-act="enter">' + t('enterGame') + '</button><div class="tfelt"><small>' + t('pickFelt') + '</small><div class="tdots">' + dots + '</div></div><p class="vers">v' + R.VERSION + '</p></div>';
+  }
   function renderMenu() {
     var li = Pg.levelInfo(), pend = Pg.pending(), hm = S.get('homeMusic') !== false;
     function cv(r, su, j) { return R.CardView.html(j ? { id: 'hj' + r, r: 0, s: 'J', joker: true } : { id: 'h' + r + su, r: r, s: su }); }
-    var fan = [[-30, 7, 'H'], [-15, 8, 'H'], [0, 9, 'H'], [15, 0, 'J', 1], [30, 1, 'S']].map(function (c, i) {
+    var fan = [[-27, 12, 'H'], [-9, 11, 'C'], [9, 13, 'D'], [27, 1, 'S']].map(function (c, i) {
       return '<div class="hf" style="--a:' + c[0] + 'deg;--d:' + (i * 70) + 'ms">' + cv(c[1], c[2], c[3]) + '</div>'; }).join('');
     var spk = [[8, 18], [86, 10], [92, 62], [4, 70], [50, 2]].map(function (q, i) { return '<i class="spk" style="left:' + q[0] + '%;top:' + q[1] + '%;--d:' + (i * .7) + 's"></i>'; }).join('');
     var T = [['friends', t('friends'), t('friendsSub'), 1, 'H'], ['daily', t('daily') + (pend ? ' <i class="pdot">' + pend + '</i>' : ''), t('dailySub'), 0, 'J', 1], ['rank', t('ranking'), t('rankSub'), 13, 'D'],
@@ -87,7 +94,7 @@
       '<div class="hbrand"><span class="hlogo">' + ICON.ace + '</span><b class="hname">' + t('appName') + '</b></div>' +
       '<div class="htop"><button class="hchip" data-act="daily"><b>' + t('levelN', { n: li.level }) + '</b><span class="bar"><i style="width:' + Math.round(100 * li.have / li.span) + '%"></i></span></button><span class="hchip"><span class="coin"></span>' + Sh.coins() + '</span>' +
       '<button class="ib" data-act="homeMute" aria-label="' + t(hm ? 'soundOn' : 'soundOff') + '" title="' + t(hm ? 'soundOn' : 'soundOff') + '">' + (hm ? ICON.spk : ICON.spkoff) + '</button></div>' +
-      '<div class="hfan" aria-hidden="true">' + spk + '<div class="hfc">' + fan + '</div></div>' +
+      '<div class="hfan" data-style="classic" aria-hidden="true">' + spk + '<div class="hfc">' + fan + '</div></div>' +
       '<button class="hsolo" data-act="solo">' + ICON.robot + '<span>' + t('playSolo') + '<small>' + t('soloSub') + '</small></span></button>' +
       '<div class="htiles">' + tiles + '</div>' +
       '<p class="vers hv">' + t('appName') + ' · v' + R.VERSION + '</p></div>';
@@ -235,10 +242,12 @@
     var melds = others.map(function (p, i) { return mzOf(p, ANG[i], false); }).join('') + mzOf(me, 90, true);
     var top = game.discard[game.discard.length - 1];
     var canS = my && game.phase === 'draw' && game.canTake(view, 'stock'), canD = my && game.phase === 'draw' && game.canTake(view, 'discard'), canR = my && game.phase === 'draw' && game.canTake(view, 'reserve');
-    var drawz = '<div class="drawz">' +
-      (game.reserve ? '<button class="pile rsv' + (canR ? ' can' : '') + '" data-act="reserve" aria-label="' + t('reserve') + ' : ' + esc(R.nameOf(game.reserve)) + '">' + R.CardView.html(game.reserve) + '</button>' : '') +
-      '<button class="pile stk' + (canS ? ' can' : '') + '" data-act="stock" aria-label="' + t('draw') + ' (' + game.stock.length + ')"><div class="stack">' + R.CardView.back() + R.CardView.back() + '</div></button><b class="cntb" aria-hidden="true">' + game.stock.length + '</b></div>';
-    var piles = '<div class="piles">' + drawz + '</div>', dscH = '<div class="dsc2 piles"><button class="pile dsc' + (canD ? ' can' : '') + '" data-act="discardPile" aria-label="' + t('discardPile') + '">' + (top ? R.CardView.html(top) : '<div class="card empty"></div>') + '</button></div>';
+    // pioche (avec la carte « sous la pioche » à moitié visible), puis défausse, bien espacées
+    var stkH = '<div class="pzst">' +
+      (game.reserve ? '<button class="pile rsv' + (canR ? ' can' : '') + '" data-act="reserve" aria-label="' + t('reserve') + ' : ' + esc(R.nameOf(game.reserve)) + '"><i class="pztag">' + t('reserve') + '</i>' + R.CardView.html(game.reserve) + '</button>' : '') +
+      '<button class="pile stk' + (canS ? ' can' : '') + '" data-act="stock" aria-label="' + t('draw') + ' (' + game.stock.length + ')"><div class="stack">' + R.CardView.back() + R.CardView.back() + '</div><b class="pzn" aria-hidden="true">' + game.stock.length + '</b></button></div>';
+    var piles = '<div class="piles pz"><div class="pzc' + (game.reserve ? ' hasr' : '') + '"><span class="pzl">' + t('draw') + '</span>' + stkH + '</div>' +
+      '<div class="pzc"><span class="pzl">' + t('discardPile') + '</span><button class="pile dsc' + (canD ? ' can' : '') + '" data-act="discardPile" aria-label="' + t('discardPile') + '">' + (top ? R.CardView.html(top) : '<div class="card empty"></div>') + '</button></div></div>', dscH = '';
     var cbs = (!covered && S.get('help')) ? combos(me.hand) : [], hlOf = {};
     cbs.forEach(function (cb) { cb.ids.forEach(function (id) { hlOf[id] = cb.color; }); });
     var n = me.hand.length, mid = (n - 1) / 2, stepDeg = Math.min(3.4, 46 / Math.max(n, 1)), k = mid > 0 ? 22 / (mid * mid) : 0;
@@ -259,7 +268,8 @@
       if (!plan) chip = '<span class="opc bad" title="' + esc(t('incomplete')) + '">? ' + t('pts') + '</span>';
       else if (me.opened) chip = '<span class="opc ok" title="' + t('selPts') + '">+' + plan.pts + ' ' + t('pts') + '</span>';
       else chip = '<span class="opc' + (plan.open.ok ? ' ok' : '') + '" title="' + t('opening') + '">' + plan.open.points + '/' + R.CONFIG.openPoints + (R.CONFIG.needPure ? ' · ' + (plan.open.pure ? '✓' : '✗') : '') + '</span>';
-    } else if (my && game.phase === 'play' && !me.opened) { var oi = game.openingInfo(view); chip = '<span class="opc' + (oi.ok ? ' ok' : '') + '" title="' + t('opening') + '">' + oi.points + '/' + R.CONFIG.openPoints + (R.CONFIG.needPure ? ' · ' + (oi.pure ? '✓' : '✗') : '') + '</span>'; }
+    }
+    var ptsRing = covered ? '' : myPtsRing(me);
 
     if (!S.get('dragSeen') && !covered && game.round === 1) status = t('dragHint');
     var selCards = me.hand.filter(function (c) { return sel.indexOf(c.id) >= 0; });
@@ -276,7 +286,7 @@
       '<div class="hd"><button class="ib" data-act="pause" aria-label="' + t('tableSettings') + '" title="' + t('tableSettings') + '">' + ICON.burger + '</button>' + tpill + tools + '</div>' +
       '<div class="ce"><div class="felt2" aria-hidden="true"></div><div class="ring">' + seats + melds + '<div class="ctr">' + piles + '</div>' + dscH + '</div>' + scorePop + meldPanel() + '</div>' +
       '<div class="ac v2"><div class="mechip' + (my ? ' turn' : '') + '"><div class="av" style="background:' + me.color + '">' + esc(me.name[0].toUpperCase()) + '</div><span>' + esc(me.name) + '</span>' + meTile + '</div>' + chip +
-      '<span class="sp"></span>' + (canMeld ? '<button class="btn pill" data-act="meld">' + t('meld') + '</button>' : '') + (canDis ? '<button class="btn pill" data-act="toDiscard">' + t('toDiscard') + '</button>' : '') + '</div>' +
+      '<span class="sp"></span>' + (canMeld ? '<button class="btn pill" data-act="meld">' + t('meld') + '</button>' : '') + (canDis ? '<button class="btn pill" data-act="toDiscard">' + t('toDiscard') + '</button>' : '') + ptsRing + '</div>' +
       '<div class="hn' + (me.hand.length > 14 ? ' c8' : '') + '" id="hand">' + hand + '</div></div>';
     var el = $('#table'), old = {};
     if (doFlip) el.querySelectorAll('#hand .card[data-id]').forEach(function (c) { old[c.dataset.id] = c.getBoundingClientRect(); });
@@ -290,6 +300,20 @@
     el.querySelectorAll('video[data-remote]').forEach(function (v) { var s = M.remote(+v.dataset.remote); if (s) v.srcObject = s; });
     $('#cover').classList.toggle('on', covered && !game.over);
     if (covered) $('#cover').innerHTML = '<div class="box" style="text-align:center"><h2>' + t('passTo') + '</h2><p style="font-size:28px;margin:4px 0"><b>' + esc(game.cur().name) + '</b></p><button class="btn" data-act="uncover">' + t('iAm') + '</button></div>';
+  }
+  // Petit compteur rond : points possibles avant d'ouvrir (sur 51), ou points restant en main une fois ouvert
+  var ptsCache = { k: '', v: null };
+  function myPtsRing(me) {
+    if (me.opened) { var lt = R.handTotal(me.hand); return '<div class="mypts op" role="status" aria-label="' + lt + ' ' + t('pts') + ' ' + t('inHand') + '"><i class="ring2" style="--p:100"><b>' + lt + '</b></i><span><small>' + t('pts') + '</small><small>' + t('inHand') + '</small></span></div>'; }
+    var oi = game.openingInfo(view), k = me.hand.map(function (c) { return c.id; }).sort().join(',') + '|' + oi.points + oi.pure;
+    if (ptsCache.k !== k) {
+      var best = R.AI.search(me.hand, { mode: 'open', minPts: Math.max(1, R.CONFIG.openPoints - oi.points) }) || R.AI.search(me.hand, { mode: 'any' }), pts = oi.points, pure = oi.pure;
+      if (best) { pts += best.points; best.melds.forEach(function (ids) { var m = R.arrange(me.hand.filter(function (c) { return ids.indexOf(c.id) >= 0; })); if (m && m.type === 'run' && m.pure) pure = true; }); }
+      ptsCache = { k: k, v: { pts: pts, pure: pure, ok: pts >= R.CONFIG.openPoints && (pure || !R.CONFIG.needPure) } };
+    }
+    var v = ptsCache.v, op = R.CONFIG.openPoints, pc = Math.min(100, Math.round(100 * v.pts / op));
+    return '<div class="mypts' + (v.ok ? ' ok' : '') + '" role="status" title="' + esc(t('opening')) + '"><i class="ring2" style="--p:' + pc + '"><b>' + v.pts + '</b></i><span><small>/ ' + op + '</small>' +
+      (R.CONFIG.needPure ? '<small class="' + (v.pure ? 'y' : 'n') + '">' + t('pure') + ' ' + (v.pure ? '✓' : '✗') + '</small>' : '') + (v.ok ? '<em>' + t('canOpen') + '</em>' : '') + '</span></div>';
   }
   // Zoom sur le jeu posé d'un joueur : 1er appui = en grand, 2e appui = taille normale
   function meldPanel() {
@@ -461,6 +485,8 @@
       case 'pickCombo': { if (!humanTurn() || game.phase !== 'play') return; var cb = combos(game.P[view].hand)[+el.dataset.v]; if (cb) { sel = cb.ids.slice(); A.sfx('select'); } helpOpen = false; break; }
       case 'rules': renderRules(); show('rules'); break;
       case 'settings': renderSettings(); show('settings'); break;
+      case 'enter': A.sfx('flick'); renderMenu(); if (Pg.canClaim()) { renderDaily(); show('daily'); } else show('menu'); break;
+      case 'titleFelt': S.set('felt', el.dataset.v); applyTheme(); renderTitle(); A.sfx('flick'); break;
       case 'menu': chatOpen = false; $('#mround').classList.remove('on'); $('#mpause').classList.remove('on'); clearTimeout(aiTimer); game = null; covered = false; A.stop(); M.stopAll(); renderMenu(); show('menu'); break;
       case 'themeToggle': S.set('theme', S.get('theme') === 'dark' ? 'light' : 'dark'); applyTheme(); break;
       case 'level': setup.level = el.dataset.v; S.set('level', setup.level); readNames(); renderSetup(); break;
@@ -501,7 +527,7 @@
     render(); scheduleAI();
   }
   function sw(act, on, label) { return '<button class="sw' + (on ? ' on' : '') + '" data-act="' + act + '" role="switch" aria-checked="' + !!on + '" aria-label="' + label + '"></button>'; }
-  var FELTS = [['auto', 'conic-gradient(#22397A 0 50%,#1F6B45 0)'], ['nuit', '#1B3170'], ['vert', '#1A5E3C'], ['violet', '#2E2478'], ['lagon', '#11697A'], ['ardoise', '#323A4F'], ['prune', '#3A1F5C'], ['ocean', '#0E3A5C']];
+  var FELTS = [['vert', '#0F5A3A'], ['bordeaux', '#5E1526'], ['nuit', '#17306E'], ['violet', '#2E2478'], ['lagon', '#11697A'], ['ardoise', '#323A4F'], ['prune', '#3A1F5C'], ['ocean', '#0E3A5C']];
   function facePreview(f) {
     var cur = (S.get('faces') || 'light') === f, st = S.get('style') || 'joker';
     var cs = [{ id: 'f1' + f, r: 13, s: 'S' }, { id: 'f2' + f, r: 1, s: 'H' }, { id: 'f3' + f, r: 9, s: 'C' }];
@@ -539,10 +565,9 @@
       '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('rulesSet') + '</p>' + rulesPicker() + (game ? '<p class="tdesc">' + t('rulesNext') + '</p>' : '') + '</div>' +
       (isNative() ? '' : '<div class="li"><div class="lt"><b>' + t('full') + '</b><p class="tdesc">' + t('fullSub') + '</p></div>' + sw('fullSw', S.get('full'), t('full')) + '</div>') +
       (isNative() ? '' : isStandalone() ? '<div class="li"><b>' + t('installDone') + ' ✓</b></div>' : '<div class="li"><div class="lt"><b>' + t('install') + '</b><p class="tdesc">' + t('installSub') + (installEvt ? '' : ' ' + t('installIos')) + '</p></div>' + (installEvt ? '<button class="btn" data-act="install" style="min-height:40px">' + t('install') + '</button>' : '') + '</div>') +
-      '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('theme') + '</p>' + chips('theme', [['dark', t('dark')], ['light', t('light')], ['auto', t('auto')]], S.get('theme')) + '</div>' +
       '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('style') + '</p><div class="stps">' + stylePreview('joker', S.get('style')) + stylePreview('classic', S.get('style')) + '</div><p class="tdesc">' + t('styleSub') + '</p></div>' +
       '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('faces') + '</p><div class="stps">' + facePreview('light') + facePreview('dark') + '</div><p class="tdesc">' + t('facesSub') + '</p></div>' +
-      '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('felt') + '</p><div class="row" style="flex-wrap:wrap">' + FELTS.filter(function (f) { return Sh.ownsFelt(f[0]); }).map(function (f) { var cur = (S.get('felt') || 'auto') === f[0]; return '<button class="chip sw2' + (cur ? ' on' : '') + '" data-act="felt" data-v="' + f[0] + '" aria-pressed="' + cur + '"><span class="swc" style="background:' + f[1] + '"></span>' + t(f[0] === 'auto' ? 'feltAuto' : 'f_' + f[0]) + '</button>'; }).join('') + '</div></div>' +
+      '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('felt') + '</p><div class="row" style="flex-wrap:wrap">' + FELTS.filter(function (f) { return Sh.ownsFelt(f[0]); }).map(function (f) { var cur = S.get('felt') === f[0]; return '<button class="chip sw2' + (cur ? ' on' : '') + '" data-act="felt" data-v="' + f[0] + '" aria-pressed="' + cur + '"><span class="swc" style="background:' + f[1] + '"></span>' + t('f_' + f[0]) + '</button>'; }).join('') + '</div></div>' +
       '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('turnTime') + '</p>' + chips('turnTime', [[60, t('tmMin', { n: 1 })], [120, t('tmMin', { n: 2 })], [180, t('tmMin', { n: 3 })], [300, t('tmMin', { n: 5 })], [0, t('tmUnl')]], game && game.turnTime != null ? game.turnTime : S.get('turnTime')) + '<p class="tdesc">' + t('turnTimeSub') + '</p></div>' +
       '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('speed') + '</p>' + chips('speed', [[1.6, t('slow')], [1, t('normal')], [0.5, t('fast')]], S.get('speed')) + '</div>' +
       (isNative() ? '' : '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('orientation') + '</p>' + chips('orient', [['auto', t('auto')], ['portrait', t('portrait')], ['landscape', t('landscape')]], S.get('orient')) + '<p class="tdesc">' + t('orientSub') + '</p></div>') +
@@ -583,7 +608,7 @@
         return '<button class="bko' + (on ? ' on' : '') + '" data-act="' + (own ? 'equipBack' : 'buyBack') + '" data-v="' + b.id + '"><div class="bk-' + b.id + '">' + R.CardView.back() + '</div><b>' + t('b_' + b.id) + '</b><small>' + (on ? t('equipped') : own ? t('equip') : (b.price + ' · ' + t('buy'))) + '</small></button>';
       }).join('') + '</div><p class="tdesc">' + t('earnHow') + '</p></div>' +
       '<div class="tile"><p class="muted" style="margin:0 0 8px">' + t('felts') + '</p><div class="backs">' + Sh.FELTS.filter(function (f) { return f.price > 0; }).map(function (f) {
-        var own = Sh.ownsFelt(f.id), on = (S.get('felt') || 'auto') === f.id, col = FELTS.filter(function (x) { return x[0] === f.id; })[0][1];
+        var own = Sh.ownsFelt(f.id), on = S.get('felt') === f.id, col = FELTS.filter(function (x) { return x[0] === f.id; })[0][1];
         return '<button class="bko' + (on ? ' on' : '') + '" data-act="' + (own ? 'equipFelt' : 'buyFelt') + '" data-v="' + f.id + '"><span class="fsw" style="background:' + col + '"></span><b>' + t('f_' + f.id) + '</b><small>' + (on ? t('equipped') : own ? t('equip') : (f.price + ' · ' + t('buy'))) + '</small></button>';
       }).join('') + '</div></div>' +
       [['vip', 'vipSub'], ['passT', 'passSub'], ['adReward', 'adSub'], ['coinPacks', 'earnHow'], ['roomsT', 'roomsSub'], ['tournaments', 'tournSub']].map(function (x) { return '<div class="li"><div class="lt"><b>' + t(x[0]) + '</b><p class="tdesc">' + (x[0] === 'coinPacks' ? '500 · 1500 · 5000' : t(x[1])) + '</p></div><span class="soon">' + t('soon') + '</span></div>'; }).join('') +
@@ -693,11 +718,11 @@
   }
 
   function init() {
-    applyTheme(); applyLayout(false); lockOrient(); audioCfg(); renderMenu(); show('menu'); initChatDrag(); initHandDrag(); setInterval(tickTimer, 250);
+    applyTheme(); applyLayout(false); lockOrient(); audioCfg(); renderMenu(); renderTitle(); show('title'); initChatDrag(); initHandDrag(); setInterval(tickTimer, 250);
     var unlockOnce = function () { if (unlocked) return; unlocked = true; A.unlock(); musicFor(screen); };
     doc.addEventListener('pointerdown', unlockOnce, true); doc.addEventListener('keydown', unlockOnce, true);
     if (isNative()) unlockOnce();
-    if (Pg.canClaim()) { renderDaily(); show('daily'); }
+    
     G.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installEvt = e; rerenderAll(); });
     G.addEventListener('appinstalled', function () { installEvt = null; rerenderAll(); });
     if (G.matchMedia) { var mq = G.matchMedia('(orientation: landscape)'); var onMq = function () { applyLayout(true); }; if (mq.addEventListener) mq.addEventListener('change', onMq); else if (mq.addListener) mq.addListener(onMq); }

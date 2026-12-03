@@ -46,6 +46,14 @@
     var l = R.label(c.r);
     return '<span class="ix ' + pos + '"><b>' + l + '</b>' + suit(c.s) + (c.r >= 11 ? emb(c.r) : '') + '</span>';
   }
+  // Vraies cartes : symboles disposés comme sur un jeu classique (y > 50 = symbole retourné)
+  var PIPS = {
+    2: [[50, 16], [50, 84]], 3: [[50, 16], [50, 50], [50, 84]], 4: [[12, 16], [88, 16], [12, 84], [88, 84]],
+    5: [[12, 16], [88, 16], [50, 50], [12, 84], [88, 84]], 6: [[12, 16], [88, 16], [12, 50], [88, 50], [12, 84], [88, 84]],
+    7: [[12, 16], [88, 16], [50, 33], [12, 50], [88, 50], [12, 84], [88, 84]], 8: [[12, 16], [88, 16], [50, 33], [12, 50], [88, 50], [50, 67], [12, 84], [88, 84]],
+    9: [[12, 14], [88, 14], [12, 38], [88, 38], [50, 50], [12, 62], [88, 62], [12, 86], [88, 86]],
+    10: [[12, 14], [88, 14], [50, 26], [12, 38], [88, 38], [12, 62], [88, 62], [50, 74], [12, 86], [88, 86]]
+  };
   function cardHTML(c, o) {
     o = o || {};
     var cls = 'card' + (o.sel ? ' sel' : '') + (o.cls ? ' ' + o.cls : '');
@@ -54,7 +62,7 @@
     if (c.joker) {
       return '<div class="' + cls + ' joker"' + data + ' role="button" aria-label="Joker"><span class="ix tl jk">JOKER</span><span class="ix br jk r180">JOKER</span><svg class="fig" viewBox="0 0 100 120" aria-hidden="true">' + JOKER + '</svg></div>';
     }
-    var mid = c.r >= 11 ? '<div class="mid face">' + fig(c.r) + '</div>' : '<div class="mid">' + suit(c.s) + '</div>';
+    var mid = c.r >= 11 ? '<div class="mid face">' + fig(c.r) + '</div>' : c.r === 1 ? '<div class="mid ace"><i class="orn"></i>' + suit(c.s) + '</div>' : '<div class="pips">' + PIPS[c.r].map(function (q) { return '<i style="left:' + q[0] + '%;top:' + q[1] + '%' + (q[1] > 50 ? ';transform:translate(-50%,-50%) rotate(180deg)' : '') + '">' + suit(c.s) + '</i>'; }).join('') + '</div>';
     return '<div class="' + cls + ' s-' + c.s + ' r' + c.r + '"' + data + ' role="button" aria-label="' + R.nameOf(c) + '">' + corner('tl', c) + corner('tr', c) + corner('bl r180', c) + corner('br r180', c) + mid + '</div>';
   }
   R.CardView = { html: cardHTML, back: function (cls) { return cardHTML({ back: true }, { cls: cls }); }, suit: suit };

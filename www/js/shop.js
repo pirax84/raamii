@@ -7,7 +7,7 @@
   var R = (G.Rami = G.Rami || {});
   var S = function () { return R.Store; };
   var BACKS = [{ id: 'nuit', price: 0 }, { id: 'aurore', price: 100 }, { id: 'lagon', price: 150 }, { id: 'corail', price: 200 }];
-  var FELTS = [{ id: 'auto', price: 0 }, { id: 'nuit', price: 0 }, { id: 'vert', price: 0 }, { id: 'violet', price: 0 }, { id: 'lagon', price: 0 }, { id: 'ardoise', price: 0 }, { id: 'prune', price: 250 }, { id: 'ocean', price: 300 }];
+  var FELTS = [{ id: 'vert', price: 0 }, { id: 'bordeaux', price: 0 }, { id: 'nuit', price: 0 }, { id: 'violet', price: 0 }, { id: 'lagon', price: 0 }, { id: 'ardoise', price: 0 }, { id: 'prune', price: 250 }, { id: 'ocean', price: 300 }];
   R.Shop = {
     BACKS: BACKS, FELTS: FELTS,
     ownsFelt: function (id) { var f = FELTS.filter(function (x) { return x.id === id; })[0]; return !!f && (f.price === 0 || (S().get('feltsOwned') || []).indexOf(id) >= 0); },

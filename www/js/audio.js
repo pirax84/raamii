@@ -2,7 +2,7 @@
 (function (G) {
   var R = (G.Rami = G.Rami || {});
   var ctx = null, master = null, musicBus = null, sfxBus = null, timer = null, current = null, noiseBuf = null;
-  var state = { music: true, sfx: true, volume: 0.5, sfxVol: 0.8 };
+  var state = { music: true, sfx: true, volume: 0.5, sfxVol: 0.8, chips: true, uiSfx: true };
   var TRACKS = { home: 'Accueil', calm: 'Salon calme', jazz: 'Soirée jazz', rain: 'Pluie douce', piano: 'Piano du soir', bossa: 'Bossa légère', night: 'Nuit étoilée' };
 
   function ensure() {
@@ -13,8 +13,30 @@
     sfxBus = ctx.createGain(); sfxBus.gain.value = state.sfxVol * 1.1; sfxBus.connect(master);
     var len = ctx.sampleRate * 2; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); var d = noiseBuf.getChannelData(0);
     for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    loadSamples(); return true;
+  }
+  // ----- Vrais enregistrements (cartes sur tapis, jetons) : décodés une fois au démarrage -----
+  var bufs = {}, loading = false, live = [];
+  function loadSamples() {
+    if (loading || !R.SFXDATA || !ctx) return; loading = true;
+    Object.keys(R.SFXDATA).forEach(function (k) {
+      try {
+        var b = atob(R.SFXDATA[k]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++) a[i] = b.charCodeAt(i);
+        var pr = ctx.decodeAudioData(a.buffer, function (buf) { bufs[k] = buf; }, function () {}); if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+    });
+  }
+  // joue un enregistrement au hasard parmi la liste (petite variation de hauteur pour que ce ne soit jamais identique)
+  function smp(t, names, o) {
+    o = o || {}; var list = names.filter(function (n) { return bufs[n]; }); if (!list.length) return false;
+    var s = ctx.createBufferSource(); s.buffer = bufs[list[Math.floor(Math.random() * list.length)]];
+    s.playbackRate.value = (o.rate || 1) * (1 + (Math.random() - 0.5) * 0.06);
+    var g = ctx.createGain(), node = g; g.gain.value = (o.v == null ? 1 : o.v) * 0.9; s.connect(g);
+    if (ctx.createStereoPanner) { var pn = ctx.createStereoPanner(); pn.pan.value = o.pan != null ? o.pan : (Math.random() - 0.5) * 0.2; g.connect(pn); node = pn; }
+    node.connect(sfxBus); s.start(t); live.push(s); s.onended = function () { var i = live.indexOf(s); if (i >= 0) live.splice(i, 1); };
     return true;
   }
+  function stopAll() { live.slice().forEach(function (s) { try { s.stop(); } catch (e) {} }); live = []; }
   function f(n) { return 440 * Math.pow(2, (n - 69) / 12); }
   function tone(bus, freq, t, dur, type, vol, attack) {
     var o = ctx.createOscillator(), g = ctx.createGain(); o.type = type || 'sine'; o.frequency.value = freq;
@@ -55,6 +77,24 @@
     var g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * 2.4, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.06);
     src.connect(lp); lp.connect(g); g.connect(out()); src.start(t, Math.random()); src.stop(t + 0.1);
   }
+  var PLACE = ['card-place-1', 'card-place-2', 'card-place-3', 'card-place-4'], SLIDE = ['card-slide-2', 'card-slide-3', 'card-slide-7', 'card-slide-8'],
+    TICK = ['card-slide-1', 'card-slide-5'], SHOVE = ['card-shove-1', 'card-shove-2', 'card-shove-3', 'card-shove-4'], CHIPS = ['chips-stack-1', 'chips-stack-3', 'chips-stack-5'];
+  var REAL = {
+    select: function (t) { return smp(t, TICK, { v: 0.35, rate: 1.2 }); },
+    flick: function (t) { return !state.uiSfx || smp(t, TICK, { v: 0.3, rate: 1.1 }); },
+    draw: function (t) { return smp(t, SLIDE, { v: 0.8 }); },
+    slide: function (t) { return smp(t, SHOVE, { v: 0.7 }); },
+    place: function (t, v) { return smp(t, PLACE, { v: 0.9 * (v || 1) }); },
+    meld: function (t) { if (!bufs['card-place-1']) return false; for (var i = 0; i < 3; i++) smp(t + i * 0.13 + rnd(0, 0.02), PLACE, { v: 0.8, pan: (i - 1) * 0.15 }); return true; },
+    discard: function (t) { if (!smp(t, SHOVE, { v: 0.55 })) return false; smp(t + 0.2, PLACE, { v: 0.85 }); return true; },
+    deal: function (t) { if (!bufs['card-slide-1']) return false; for (var i = 0; i < 12; i++) smp(t + i * 0.085 + rnd(0, 0.012), TICK.concat(['card-place-2']), { v: rnd(0.5, 0.7), pan: rnd(-0.35, 0.35) }); return true; },
+    shuffle: function (t) { return smp(t, ['card-shuffle'], { v: 0.85 }); },
+    error: function (t) { if (!smp(t, ['card-place-2'], { v: 0.45, rate: 0.72 })) return false; smp(t + 0.14, ['card-place-2'], { v: 0.35, rate: 0.68 }); return true; },
+    open: function (t) { if (!REAL.meld(t)) return false; if (state.chips) { smp(t + 0.45, CHIPS, { v: 0.8 }); smp(t + 0.62, CHIPS, { v: 0.7 }); } return true; },
+    win: function (t) { if (!smp(t, ['card-fan-1'], { v: 0.8 })) return false; if (state.chips) smp(t + 0.25, ['chips-handle-5'], { v: 0.9 }); return true; },
+    turn: function (t) { return state.chips ? smp(t, ['chip-lay-1', 'chip-lay-3'], { v: 0.45 }) : smp(t, TICK, { v: 0.3 }); },
+    chips: function (t) { return smp(t, ['chips-collide-1', 'chips-collide-3', 'chips-handle-1'], { v: 0.8 }); }
+  };
   var SFX = {
     select: function (t) { paper(t, { f: 5200, q: 1.3, dur: 0.03, v: 0.09, a: 0.002 }); },
     draw: function (t) { paper(t, { f: 2400, f2: 4200, dur: 0.17, v: 0.2, a: 0.035, q: 0.7, pan: rnd(-0.1, 0.1) }); paper(t + 0.15, { f: 5200, dur: 0.03, v: 0.13, a: 0.002 }); },
@@ -73,15 +113,19 @@
     win: function (t) { [67, 72, 76, 79, 84].forEach(function (n, i) { tone(sfxBus, f(n), t + i * 0.1, 0.6, 'triangle', 0.12); }); },
     turn: function (t) { tone(sfxBus, f(76), t, 0.15, 'sine', 0.07); }
   };
-  var SFX_TEST = ['draw', 'slide', 'place', 'meld', 'discard', 'deal', 'shuffle'];
-  function sfx(name) { if (!state.sfx || !ensure() || !SFX[name]) return; SFX[name](ctx.currentTime + 0.01); }
+  var SFX_TEST = ['select', 'draw', 'place', 'meld', 'discard', 'deal', 'shuffle', 'turn', 'open', 'win', 'error'];
+  var LEN = { select: 0.4, draw: 0.7, place: 0.7, meld: 0.9, discard: 1, deal: 1.4, shuffle: 3, turn: 0.5, open: 1.3, win: 1.3, error: 0.6, chips: 0.6 };
+  function play(name, t) { if (REAL[name] && REAL[name](t)) return; if (SFX[name]) SFX[name](t); }
+  function sfx(name) { if (!state.sfx || !ensure()) return; play(name, ctx.currentTime + 0.01); }
+  // écoute d'un seul bruitage à la fois (réglages) : renvoie la durée pour remettre le bouton à zéro
+  function preview(name) { if (!ensure()) return 0; stopAll(); play(name, ctx.currentTime + 0.02); return LEN[name] || 1; }
   // rend une suite de bruitages hors ligne (pour écouter un aperçu sans jouer)
   function renderDemo(names, gap) {
     var OAC = G.OfflineAudioContext || G.webkitOfflineAudioContext; if (!OAC) return Promise.reject(new Error('none'));
     var keep = { ctx: ctx, sfxBus: sfxBus, noiseBuf: noiseBuf, sfxOut: sfxOut, room: room }, total = names.length * (gap || 1.6) + 0.5;
     ctx = new OAC(2, Math.ceil(44100 * total), 44100); sfxBus = ctx.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(ctx.destination); sfxOut = null;
     var len = ctx.sampleRate * 2; noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate); var d = noiseBuf.getChannelData(0); for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    names.forEach(function (n, i) { SFX[n](0.2 + i * (gap || 1.6)); });
+    var keepLive = live; names.forEach(function (n, i) { play(n, 0.2 + i * (gap || 1.6)); }); live = keepLive;
     var off = ctx; ctx = keep.ctx; sfxBus = keep.sfxBus; noiseBuf = keep.noiseBuf; sfxOut = keep.sfxOut; room = keep.room;
     return off.startRendering();
   }
@@ -139,8 +183,8 @@
   }
   R.Audio = {
     TRACKS: TRACKS, sfx: sfx,
-    config: function (o) { Object.assign(state, o); if (master) master.gain.value = state.volume; if (sfxBus && sfxBus.context === ctx) sfxBus.gain.value = state.sfxVol * 1.1; if (!state.music) stop(); },
-    SFX_TEST: SFX_TEST, renderDemo: renderDemo,
+    config: function (o) { Object.assign(state, o); if (master) master.gain.value = state.volume; if (sfxBus && sfxBus.context === ctx) sfxBus.gain.value = state.sfxVol * 1.1; if (!state.sfx) stopAll(); if (!state.music) stop(); },
+    SFX_TEST: SFX_TEST, renderDemo: renderDemo, preview: preview, stopSfx: stopAll,
     unlock: ensure, play: start, stop: stop, current: function () { return current; },
     toggle: function (name) { if (current === name) { stop(); return false; } start(name); return true; }
   };

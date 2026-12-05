@@ -664,3 +664,36 @@ html,body{background:color-mix(in srgb,var(--feltc) 40%,#000)}
 .mypts.op .ring2{background:conic-gradient(rgba(255,255,255,.35) 100%,transparent 0)}
 .card .mid.ace .su{filter:none}
 #table .pzst .card{--cw:var(--pw)!important}
+/* ===== v1.6.1 — jeux posés lisibles, pose sur les combinaisons, pose progressive ===== */
+#table .mz{--mzc:34px;max-width:30%;max-height:none;gap:4px 8px;padding:5px 6px;background:rgba(0,0,0,.34);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--oc) 80%,transparent),0 4px 14px rgba(0,0,0,.3)}
+#table .mz.mine{--mzc:38px;max-width:52%}
+#table .mz .mrow .card{--cw:var(--mzc);margin-right:calc(var(--mzc)*-.46);box-shadow:0 0 0 1px rgba(0,0,0,.35),0 2px 5px rgba(0,0,0,.35)}
+#table .mz .mrow .card:last-child{margin-right:0}
+#table .mz .mrow{padding:2px;border-radius:8px;transition:background .15s,box-shadow .15s}
+@media (min-width:900px) and (min-height:600px){#table .mz{--mzc:56px}#table .mz.mine{--mzc:58px}}
+@media (max-height:440px){#table .mz{--mzc:34px}#table .mz.mine{--mzc:36px}}
+/* cible du glisser : vert = ça va, rouge = ça ne va pas */
+.mrow.droptgt,.droptgt .card{outline:none!important}
+.mrow.droptgt.dok,.pile.droptgt.dok .card{box-shadow:0 0 0 3px #2EE6A6,0 0 18px #2EE6A6!important;background:rgba(46,230,166,.22)!important}
+.mrow.droptgt.dbad,.pile.droptgt.dbad .card{box-shadow:0 0 0 3px #FF5A7A,0 0 14px #FF5A7A!important;background:rgba(255,90,122,.2)!important}
+.mrow.nofit{animation:nofit .45s ease-in-out 2;box-shadow:0 0 0 3px #FF5A7A,0 0 14px #FF5A7A!important;background:rgba(255,90,122,.2)!important}
+@keyframes nofit{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+/* bouton « Poser sur cette combinaison » dans la vue agrandie */
+.mzi{display:flex;flex-direction:column;align-items:center;gap:6px}
+.ahb{border:0;border-radius:999px;padding:7px 14px;font:600 13px Inter,sans-serif;cursor:pointer;min-height:36px}
+.ahb.ok{background:#2EE6A6;color:#03241A;box-shadow:0 4px 14px rgba(46,230,166,.35)}
+.ahb.no{background:rgba(255,255,255,.1);color:rgba(255,255,255,.65);border:1px dashed rgba(255,255,255,.3)}
+/* sélection qui forme une combinaison posable : surélevée et verte */
+#table .hn .card.sel.selok{box-shadow:0 0 0 3px #2EE6A6,0 0 20px 2px #2EE6A6,0 12px 22px rgba(0,0,0,.5)!important}
+:root[data-lay="land"] #table .hn .card.sel.selok{transform:translateY(calc(var(--ty,0px) - 34px)) rotate(var(--rot,0deg))}
+:root[data-lay="port"] #table .hn .card.sel.selok{transform:translateY(-30px)}
+.btn.meldgo{background:linear-gradient(180deg,#3FF0B4,#1FC48C);color:#03241A;animation:mgo 1.3s ease-in-out infinite}
+@keyframes mgo{50%{box-shadow:0 0 0 6px rgba(46,230,166,.25)}}
+/* la main tient toujours dans l'écran, même avec beaucoup de cartes */
+:root[data-lay="land"] #table #hand{--fw:min(104px,calc((100vw - 40px)/(1 + (var(--hn) - 1)*.58)),calc((100vh - 200px)/1.32))!important}
+:root[data-lay="land"] #table .mz{max-width:var(--mw,28%)}
+@media (max-height:440px){:root[data-lay="land"] #table .piles{--pw:50px}:root[data-lay="land"] #table .ctr{top:43%!important}}
+:root[data-lay="land"] #table #hand{--fw:min(104px,calc((100vw - 120px)/(1.7 + (var(--hn) - 1)*.58)),calc((100vh - 200px)/1.32))!important}
+#table #hand .card.sel.selok{outline:4px solid #2EE6A6;outline-offset:2px;animation:none!important;filter:brightness(1.04)}
+:root[data-lay="land"] #table #hand .card.sel.selok{transform:translateY(calc(var(--ty,0px) - 34px)) rotate(var(--rot,0deg))}
+.sfxb.on{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 18%,transparent)}

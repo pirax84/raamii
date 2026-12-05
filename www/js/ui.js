@@ -31,7 +31,7 @@
     book: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg>',
     gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/></svg>'
   };
-  var sfxPlaying = null, sfxT = null;
+  var sfxPlaying = null, sfxT = null, fromHub = false;
   function refreshSfxBtns() { doc.querySelectorAll('.sfxb[data-v]').forEach(function (b) { var on = b.dataset.v === sfxPlaying; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); var r = b.querySelector('.round'); if (r) r.innerHTML = on ? ICON.pause : ICON.play; }); }
   var lastMeldTap = { id: -1, t: 0 }, nofitId = null, nofitT = null;
   var Pg = R.Progress, unlocked = false, meldView = null, zoomAt = {}, zoomAnim = false, tmr = { deadline: 0, total: 0, last: 0, pid: -1, warned: false }, vote = null, accDraft = { email: '', pw: '', pseudo: '' }, C2 = R.Cloud, drag = null, dragId = null, lastDragEnd = 0, doFlip = false, helpOpen = false, scoresOpen = false, sortMode = 0, lay = null, relayT = null, installEvt = null, rulesView = null, newId = null, hintC = {}, hintM = {}, helpCache = { k: '', v: [] }, drawnT = null, chatMsgs = [], chatOpen = false, chatUnread = false;
@@ -84,6 +84,35 @@
     $('#title').innerHTML = '<div class="ttl"><div class="tglow" aria-hidden="true"></div><img class="tlogo" src="assets/logo.png" alt="" draggable="false"><h1 class="tname">' + t('appName').toUpperCase() + '</h1><p class="ttag">' + t('tagline') + '</p>' +
       '<button class="btn tgo" data-act="enter">' + t('enterGame') + '</button><div class="tfelt"><small>' + t('pickFelt') + '</small><div class="tdots">' + dots + '</div></div><p class="vers">v' + R.VERSION + '</p></div>';
   }
+  // ---- Hub : tous les jeux de cartes (Raamii + Belote, Tarot, Solitaire, Dame de pique, Bridge) ----
+  var HUB = [['belote', [[11, 'H'], [9, 'H']]], ['tarot', 'tarot'], ['sol', [[1, 'S'], [13, 'H']]], ['hearts', [[12, 'S'], [1, 'H']]], ['bridge', [[13, 'S'], [10, 'D']]]];
+  function hubMini(c, i, k) {
+    if (c === 'tarot') return i ? '<div class="card tcard" aria-hidden="true"><b>✦</b><small>Excuse</small></div>' : '<div class="card tcard" aria-hidden="true"><b>21</b><small>✦</small></div>';
+    return R.CardView.html({ id: 'hb' + k + i, r: c[0], s: c[1] });
+  }
+  function renderHub() {
+    var tiles = HUB.map(function (g) {
+      var cs = g[1] === 'tarot' ? ['tarot', 'tarot'] : g[1];
+      return '<button class="hubg" data-act="openGame" data-v="' + g[0] + '"><span class="hubm" data-style="classic" aria-hidden="true">' + cs.map(function (c, i) { return '<i style="--r:' + (i ? 9 : -9) + 'deg">' + hubMini(c, i, g[0]) + '</i>'; }).join('') + '</span><b>' + t('g_' + g[0]) + '</b><small>' + t('gs_' + g[0]) + '</small></button>';
+    }).join('');
+    $('#hub').innerHTML = '<div class="hub"><div class="hubtop"><button class="ib" data-act="toTitle" aria-label="' + esc(t('appName')) + '">' + ICON.back + '</button><span class="sp"></span><img class="hublogo" src="assets/logo.png" alt=""><b class="hubname">' + t('appName').toUpperCase() + '</b><span class="sp"></span><button class="ib" data-act="hubSettings" aria-label="' + esc(t('settings')) + '">' + ICON.gear + '</button></div>' +
+      '<p class="hubh">' + t('hubTitle') + '</p>' +
+      '<button class="hubstar" data-act="openRami"><span class="hubm big" data-style="classic" aria-hidden="true">' + [[12, 'H'], [11, 'C'], [13, 'D'], [1, 'S']].map(function (c, i) { return '<i style="--r:' + (-21 + i * 14) + 'deg">' + R.CardView.html({ id: 'hbs' + i, r: c[0], s: c[1] }) + '</i>'; }).join('') + '</span><span class="hubst"><b>' + t('appName') + '</b><small>' + t('gs_raamii') + '</small><em>' + t('play') + ' →</em></span></button>' +
+      '<div class="hubgrid">' + tiles + '</div><p class="vers">v' + R.VERSION + '</p></div>';
+  }
+  function goHub() { renderHub(); show('hub'); }
+  function openGame(id) { var f = S.get('felt'); try { var k = 'raamii-proto-v1', d = JSON.parse(localStorage.getItem(k) || '{}'); d.set = d.set || {}; d.set.felt = f === 'nuit' ? 'bleu' : f; d.set.lang = S.get('lang') || d.set.lang; if (S.get('name')) d.set.name = S.get('name'); d.stats = d.stats || {}; localStorage.setItem(k, JSON.stringify(d)); } catch (e) {} location.href = 'jeux/index.html#' + id; }
+  // Bouton retour du téléphone : on remonte d'un écran (partie → pause, sous-menu → menu Raamii → jeux → titre → quitter)
+  function backButton() {
+    var openPop = doc.querySelector('.pop.on, .modal.on, #mpause.on, #mround.on');
+    if (screen === 'table') { if (game && !game.over) { if ($('#mpause').classList.contains('on')) $('#mpause').classList.remove('on'); else { $('#mpause').classList.add('on'); renderPause(); } } else act('menu'); return; }
+    if (openPop) { openPop.classList.remove('on'); return; }
+    if (screen === 'title') { try { G.Capacitor.Plugins.App.exitApp(); } catch (e) {} return; }
+    if (screen === 'hub') { renderTitle(); show('title'); return; }
+    if (screen === 'menu') { goHub(); return; }
+    if (fromHub && screen === 'settings') { fromHub = false; goHub(); return; }
+    renderMenu(); show('menu');
+  }
   function renderMenu() {
     var li = Pg.levelInfo(), pend = Pg.pending(), hm = S.get('homeMusic') !== false;
     function cv(r, su, j) { return R.CardView.html(j ? { id: 'hj' + r, r: 0, s: 'J', joker: true } : { id: 'h' + r + su, r: r, s: su }); }
@@ -94,7 +123,7 @@
       ['shop', t('shop'), t('shopSub'), 12, 'S'], ['rules', t('rules'), t('menuRulesSub'), 7, 'D'], ['settings', t('settings'), t('setSub'), 6, 'C']];
     var tiles = T.map(function (x) { return '<button class="htile" data-act="' + x[0] + '"><span class="wm" aria-hidden="true">' + cv(x[3], x[4], x[5]) + '</span><b>' + x[1] + '</b><small>' + x[2] + '</small></button>'; }).join('');
     $('#menu').innerHTML = '<div class="home">' +
-      '<div class="hbrand"><span class="hlogo">' + ICON.ace + '</span><b class="hname">' + t('appName') + '</b></div>' +
+      '<div class="hbrand"><button class="ib hubback" data-act="toHub" aria-label="' + esc(t('allGames')) + '" title="' + esc(t('allGames')) + '">' + ICON.back + '</button><span class="hlogo">' + ICON.ace + '</span><b class="hname">' + t('appName') + '</b></div>' +
       '<div class="htop"><button class="hchip" data-act="daily"><b>' + t('levelN', { n: li.level }) + '</b><span class="bar"><i style="width:' + Math.round(100 * li.have / li.span) + '%"></i></span></button><span class="hchip"><span class="coin"></span>' + Sh.coins() + '</span>' +
       '<button class="ib" data-act="homeMute" aria-label="' + t(hm ? 'soundOn' : 'soundOff') + '" title="' + t(hm ? 'soundOn' : 'soundOff') + '">' + (hm ? ICON.spk : ICON.spkoff) + '</button></div>' +
       '<div class="hfan" data-style="classic" aria-hidden="true">' + spk + '<div class="hfc">' + fan + '</div></div>' +
@@ -531,9 +560,14 @@
       case 'pickCombo': { if (!humanTurn() || game.phase !== 'play') return; var cb = combos(game.P[view].hand)[+el.dataset.v]; if (cb) { sel = cb.ids.slice(); A.sfx('select'); } helpOpen = false; break; }
       case 'rules': renderRules(); show('rules'); break;
       case 'settings': renderSettings(); show('settings'); break;
-      case 'enter': A.sfx('flick'); renderMenu(); if (Pg.canClaim()) { renderDaily(); show('daily'); } else show('menu'); break;
+      case 'enter': A.sfx('flick'); goHub(); break;
+      case 'openRami': A.sfx('flick'); renderMenu(); show('menu'); break;
+      case 'openGame': A.sfx('flick'); openGame(el.dataset.v); break;
+      case 'toHub': A.sfx('flick'); goHub(); break;
+      case 'toTitle': renderTitle(); show('title'); break;
+      case 'hubSettings': A.sfx('flick'); fromHub = true; renderSettings(); show('settings'); break;
       case 'titleFelt': S.set('felt', el.dataset.v); applyTheme(); renderTitle(); A.sfx('flick'); break;
-      case 'menu': chatOpen = false; $('#mround').classList.remove('on'); $('#mpause').classList.remove('on'); clearTimeout(aiTimer); game = null; covered = false; A.stop(); M.stopAll(); renderMenu(); show('menu'); break;
+      case 'menu': if (fromHub && screen === 'settings') { fromHub = false; goHub(); break; } fromHub = false; chatOpen = false; $('#mround').classList.remove('on'); $('#mpause').classList.remove('on'); clearTimeout(aiTimer); game = null; covered = false; A.stop(); M.stopAll(); renderMenu(); show('menu'); break;
       case 'themeToggle': S.set('theme', S.get('theme') === 'dark' ? 'light' : 'dark'); applyTheme(); break;
       case 'level': setup.level = el.dataset.v; S.set('level', setup.level); readNames(); renderSetup(); break;
       case 'rounds': setup.rounds = +el.dataset.v; S.set('rounds', setup.rounds); readNames(); renderSetup(); break;
@@ -772,7 +806,8 @@
   }
 
   function init() {
-    applyTheme(); applyLayout(false); lockOrient(); audioCfg(); renderMenu(); renderTitle(); show('title'); initChatDrag(); initHandDrag(); setInterval(tickTimer, 250);
+    applyTheme(); applyLayout(false); lockOrient(); audioCfg(); renderMenu(); renderTitle(); if (location.hash === '#hub') { goHub(); try { history.replaceState(null, '', location.pathname); } catch (e) {} } else show('title'); initChatDrag();
+    try { if (isNative() && G.Capacitor.Plugins.App) G.Capacitor.Plugins.App.addListener('backButton', backButton); } catch (e) {} initHandDrag(); setInterval(tickTimer, 250);
     var unlockOnce = function () { if (unlocked) return; unlocked = true; A.unlock(); musicFor(screen); };
     doc.addEventListener('pointerdown', unlockOnce, true); doc.addEventListener('keydown', unlockOnce, true);
     if (isNative()) unlockOnce();

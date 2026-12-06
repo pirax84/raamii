@@ -53,7 +53,7 @@
       });
     };
     // chaque message est effacé au bout d'une minute pour garder la base légère
-    this.send = function (m) { var r = mRef.push({ j: JSON.stringify(m), u: uid, t: G.firebase.database.ServerValue.TIMESTAMP }); mine.push(r); setTimeout(function () { r.remove().catch(function () {}); }, 60000); };
+    this.send = function (m) { var r = mRef.push({ j: JSON.stringify(m), u: uid, t: G.firebase.database.ServerValue.TIMESTAMP }); mine.push(r); try { r.onDisconnect().remove(); } catch (e) {} setTimeout(function () { r.remove().catch(function () {}); try { r.onDisconnect().cancel(); } catch (e) {} mine = mine.filter(function (x) { return x !== r; }); }, 60000); };
     this.track = function (meta) { me.set(JSON.stringify(meta)); };
     this.close = function () { try { if (q) q.off(); pRef.off(); me.remove(); mine.forEach(function (r) { r.remove().catch(function () {}); }); } catch (e) {} };
   }

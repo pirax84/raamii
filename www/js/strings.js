@@ -2,7 +2,7 @@
    Si une clé manque dans une langue, le texte français est utilisé. {n}, {name}... sont remplacés automatiquement. */
 (function (G) {
   var R = (G.Rami = G.Rami || {});
-  R.VERSION = '1.6.2';
+  R.VERSION = '1.7.0';
   R.LANGS = { fr: 'Français', en: 'English', es: 'Español', de: 'Deutsch', it: 'Italiano', pt: 'Português' };
   R.STRINGS = {
     fr: {

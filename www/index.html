@@ -7,17 +7,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Raamii">
+<meta name="apple-mobile-web-app-title" content="R’Amis">
 <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-<title>Raamii</title>
+<title>R’Amis</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/icon-192.png" type="image/png">
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
 <div id="app">
-  <section id="title" class="screen on" aria-label="Raamii"></section>
+  <section id="title" class="screen on" aria-label="R’Amis"></section>
   <section id="hub" class="screen" aria-label="Jeux"></section>
+  <section id="online" class="screen" aria-label="En ligne"></section>
+  <section id="lobby" class="screen" aria-label="Salon"></section>
   <section id="menu" class="screen" aria-label="Menu principal"></section>
   <section id="setup" class="screen"></section>
   <section id="rank" class="screen"></section>
@@ -28,7 +30,8 @@
   <section id="table" class="screen" aria-label="Table de jeu"></section>
 </div>
 <div id="mround" class="modal"><div class="box"></div></div>
-<div id="mpause" class="modal"><div class="box"></div></div>
+<div id="mquit" class="modal" role="dialog" aria-modal="true"><div class="box qbox"></div></div>
+  <div id="mpause" class="modal"><div class="box"></div></div>
 <div id="mvote" class="modal"><div class="box"></div></div>
 <div id="cover" class="modal"></div>
 <div id="drawn" aria-live="polite"></div>
@@ -44,6 +47,7 @@
 <script src="js/vendor/supabase.js"></script>
 <script src="js/config.js"></script>
 <script src="js/cloud.js"></script>
+<script src="js/net.js"></script>
 <script src="js/shop.js"></script>
 <script src="js/progress.js"></script>
 <script src="js/sfxdata.js"></script>

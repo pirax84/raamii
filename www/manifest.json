@@ -1,8 +1,8 @@
 {
   "id": "/?app=raamii",
-  "name": "Raamii",
-  "short_name": "Raamii",
-  "description": "Raamii : le jeu de Rami en plein écran, solo contre l'IA ou entre amis.",
+  "name": "R’Amis",
+  "short_name": "R’Amis",
+  "description": "R’Amis : le jeu de Rami en plein écran, solo contre l'IA ou entre amis.",
   "lang": "fr",
   "start_url": "./index.html?source=app",
   "scope": "./",
@@ -45,14 +45,14 @@
       "sizes": "412x880",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Raamii sur téléphone"
+      "label": "R’Amis sur téléphone"
     },
     {
       "src": "assets/screen-wide.png",
       "sizes": "1366x768",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Raamii sur PC"
+      "label": "R’Amis sur PC"
     }
   ]
 }

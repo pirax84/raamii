@@ -925,3 +925,6 @@ html,body{background:color-mix(in srgb,var(--feltc) 40%,#000)}
 .mebot .tchip{background:linear-gradient(180deg,#F5F7FA,#BCC3CE)!important;color:#14141A!important;border:0!important}
 /* boutons et coins arrondis plus modernes */
 #table .ib,.screen .ib{border-radius:14px}
+.lgo{width:100%!important;color:#fff!important}
+#lobby .row .mbtn,#online .row .mbtn{flex:none!important;width:44px!important;height:44px!important;min-height:0!important;padding:0!important;border-radius:50%!important}
+.screen .chip.on{background:linear-gradient(180deg,#9B6DFF,#7443F0)!important;color:#fff!important;border-color:transparent!important;box-shadow:0 4px 12px rgba(124,77,255,.4)}

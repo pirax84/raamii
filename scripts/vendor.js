@@ -6,6 +6,8 @@ const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
 fs.mkdirSync(path.join(root, 'www/js/vendor'), { recursive: true });
 fs.copyFileSync(path.join(root, 'node_modules/@supabase/supabase-js/dist/umd/supabase.js'), path.join(root, 'www/js/vendor/supabase.js'));
+// Firebase (serveur gratuit des salons en ligne)
+['firebase-app-compat.js', 'firebase-database-compat.js'].forEach(function (f) { fs.copyFileSync(path.join(root, 'node_modules/firebase/' + f), path.join(root, 'www/js/vendor/' + f)); });
 const url = process.env.SUPABASE_URL || '', key = process.env.SUPABASE_ANON_KEY || '';
 const cfgPath = path.join(root, 'www/js/config.js');
 if (url && key) {

@@ -33,6 +33,30 @@
     this.track = function (meta) { ch.track(meta); };
     this.close = function () { try { ch.untrack(); sbc.removeChannel(ch); } catch (e) {} };
   }
+  // Serveur gratuit Firebase (Realtime Database) : messages et présence du salon
+  function fbCfg() { var c = G.RAAMII_FIREBASE || {}; return c.databaseURL && G.firebase && G.firebase.initializeApp ? c : null; }
+  var fbApp = null;
+  function FireT(code) {
+    var cfg = fbCfg(); if (!fbApp) fbApp = G.firebase.initializeApp({ databaseURL: cfg.databaseURL, projectId: cfg.projectId || 'ramis' }, 'ramis-net');
+    var db = fbApp.database(), root = db.ref('salons/' + code), mRef = root.child('m'), pRef = root.child('p'), me = pRef.child(uid), off = 0, mine = [], q = null;
+    db.ref('.info/serverTimeOffset').once('value', function (s) { off = s.val() || 0; });
+    this.open = function (onMsg, onPres, meta) {
+      return new Promise(function (ok, ko) {
+        var done = false, t0 = Date.now() + off - 2000;
+        me.onDisconnect().remove();
+        me.set(JSON.stringify(meta)).then(function () {
+          pRef.on('value', function (s) { var o = {}, v = s.val() || {}; Object.keys(v).forEach(function (k) { try { o[k] = JSON.parse(v[k]); } catch (e) {} }); onPres(o); });
+          q = mRef.orderByChild('t').startAt(t0); q.on('child_added', function (s) { var v = s.val(); if (!v || v.u === uid) return; try { onMsg(JSON.parse(v.j)); } catch (e) {} });
+          if (!done) { done = true; ok(); }
+        }, function () { if (!done) { done = true; ko(new Error('net')); } });
+        setTimeout(function () { if (!done) { done = true; ko(new Error('net')); } }, 12000);
+      });
+    };
+    // chaque message est effacé au bout d'une minute pour garder la base légère
+    this.send = function (m) { var r = mRef.push({ j: JSON.stringify(m), u: uid, t: G.firebase.database.ServerValue.TIMESTAMP }); mine.push(r); setTimeout(function () { r.remove().catch(function () {}); }, 60000); };
+    this.track = function (meta) { me.set(JSON.stringify(meta)); };
+    this.close = function () { try { if (q) q.off(); pRef.off(); me.remove(); mine.forEach(function (r) { r.remove().catch(function () {}); }); } catch (e) {} };
+  }
   // Essais sans serveur : plusieurs onglets du même navigateur
   function LocalT(code) {
     var bc = new BroadcastChannel('raamii-salon-' + code), peers = {}, me = null, onP = null, hb = null;
@@ -48,7 +72,7 @@
     this.track = function (meta) { me = meta; bc.postMessage({ __p: 1, u: uid, meta: me }); pres(); };
     this.close = function () { clearInterval(hb); try { bc.postMessage({ __p: 1, u: uid, bye: 1 }); bc.close(); } catch (e) {} };
   }
-  function available() { return !!cloudCfg() || S.get('netLocal') === true; }
+  function available() { return !!fbCfg() || !!cloudCfg() || S.get('netLocal') === true; }
 
   // ---------------- Salon ----------------
   var T = null, code = null, role = null, members = {}, meta = null, L = {}, seats = [], inGame = false, hostUid = null, joinTimer = null;
@@ -81,7 +105,7 @@
   function open(c, r, name, color) {
     leave(); code = c; role = r; members = {}; seats = []; inGame = false;
     meta = { uid: uid, name: name, color: color, host: r === 'host', at: Date.now(), mic: false, cam: false };
-    T = cloudCfg() ? new SupaT(c) : new LocalT(c);
+    T = S.get('netLocal') === true ? new LocalT(c) : fbCfg() ? new FireT(c) : cloudCfg() ? new SupaT(c) : new LocalT(c);
     return T.open(onMsg, onPres, meta).then(function () {
       if (r === 'client') { send({ k: 'hello' }); joinTimer = setTimeout(function () { joinTimer = null; if (!hostUid) { leave(); fire('end', 'noRoom', c); } }, 7000); }
       return c;
@@ -144,7 +168,7 @@
   })();
 
   R.Net = {
-    available: available, cloud: function () { return !!cloudCfg(); }, uid: function () { return uid; },
+    available: available, cloud: function () { return !!fbCfg() || !!cloudCfg(); }, uid: function () { return uid; },
     on: on, send: send, members: list, member: function (k) { return members[k]; },
     create: function (name, color) { return open(rnd(6), 'host', name, color); },
     join: function (c, name, color) { return open(String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''), 'client', name, color); },
